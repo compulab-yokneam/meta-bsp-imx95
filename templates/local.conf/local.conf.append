@@ -5,7 +5,11 @@ CORE_IMAGE_EXTRA_INSTALL += " libubootenv-bin u-boot-compulab-env "
 CORE_IMAGE_EXTRA_INSTALL += " memtester htop iotop tmux iperf3 "
 CORE_IMAGE_EXTRA_INSTALL += " libgpiod-tools bluez5 can-utils minicom eeprom-util usbutils i2c-tools "
 CORE_IMAGE_EXTRA_INSTALL += " iw dhcpcd ifupdown wpa-supplicant ntp "
-CORE_IMAGE_EXTRA_INSTALL += " networkmanager modemmanager "
+CORE_IMAGE_EXTRA_INSTALL += " networkmanager networkmanager-wwan modemmanager "
+CORE_IMAGE_EXTRA_INSTALL += " gpsd gpsd-conf gps-utils "
+
+PACKAGECONFIG:append:pn-networkmanager = " modemmanager wwan"
+
 
 DISTRO_FEATURES:remove = "sysvinit"
 
