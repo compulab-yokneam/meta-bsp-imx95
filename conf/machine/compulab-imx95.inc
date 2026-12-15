@@ -52,7 +52,7 @@ IMAGE_INSTALL:append = " \
 "
 IMAGE_INSTALL:append = " net-tools can-utils minicom ntp socat "
 IMAGE_INSTALL:append = " cl-uboot cl-deploy "
-IMAGE_INSTALL:append = " memtester htop iotop tmux iperf3 "
+IMAGE_INSTALL:append = " memtester htop iotop tmux iperf3 zstd bmaptool"
 
 PREFERRED_RROVIDER_u-boot-fw-utils = "libubootenv-bin"
 
