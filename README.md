@@ -4,8 +4,7 @@
 
 # Intro
 * Supported Compulab Products<br>
-[UCM-iMX95 - i.MX95 SMD System-on-Module](https://www.compulab.com/products/computer-on-modules/ucm-imx95-nxp-i-mx-95-som-system-on-module/)
-
+mcm-imx95 on lctvd-icm board
 * Preferred OS for build host is Ubuntu 22.04. It can be utilized with [Docker](https://github.com/compulab-yokneam/yocker)
 
 # Configuring the build
@@ -73,10 +72,10 @@ The current relase supports three SOC revisions: **A0**, **A1** and **B0**.
   ```
   Deatlis about SM and M7 can be found [here](https://github.com/compulab-yokneam/Documentation/blob/master/man/imx95-m7.md).
 
-##  Building full rootfs image
+##  Building rootfs image
 * Build command:
   ```
-  bitbake -k imx-image-full
+  bitbake -k core-image-full-cmdline
   image_location=${BUILDDIR}/tmp/deploy/images/${COMPULAB_MACHINE}/imx-image-full-${COMPULAB_MACHINE}*.wic.zst
   ```
 
@@ -86,34 +85,3 @@ The current relase supports three SOC revisions: **A0**, **A1** and **B0**.
   bitbake -k imx-boot
   bootloader_location=${BUILDDIR}/tmp/deploy/images/${COMPULAB_MACHINE}/imx-boot-tagged
   ```
-
-## Deployment
-### Bootable sd card method
-* Host Machine command:
-  ```
-  sudo zstd -dc $image_location | sudo dd bs=1M status=progress of=/dev/sdX
-  ```
-* SoM procedur:
-  * Power off
-  * Insert the created sd-card
-  * short alt. boot jumper
-  * Power on
-
-### UUU method
-* Host Machine
-  * Update bootloader and the rootfs:
-    ```
-    cd ${BUILDDIR}/tmp/deploy/images/${COMPULAB_MACHINE}
-    sudo uuu -v -bmap -b emmc_all imx-boot-tagged imx-image-full-${COMPULAB_MACHINE}.wic.zst
-    ```
-  * Update bootloader only:
-    ```
-    cd ${BUILDDIR}/tmp/deploy/images/${COMPULAB_MACHINE}
-    sudo uuu -v -b emmc imx-boot-tagged
-    ```
-
-* SoM procedur:
-  * Power off
-  * Connect USB cable from host type A to SoM Serial Download microUSB
-  * Short SDP boot jumper
-  * Power on
