@@ -1,13 +1,13 @@
 DESCRIPTION = "Enable IMX219 Camera Module in neo-ipa-uguzzi for i.MX95"
 
 SRC_IMX219 = "git://github.com/nxp-imx-support/imx-camera-sw-pack-source.git;protocol=https"
-SRC_BRANCH = "LF6.12.20_2.0.0"
+SRC_BRANCH_IMX219 = "LF6.18.2_1.0.0"
 
 SRC_URI += " \
-        ${SRC_IMX219};branch=${SRC_BRANCH};destsuffix=src_imx219;fsl-eula=true;name=imx219;subpath=imx95-camera-sw-pack-imx219\
+        ${SRC_IMX219};branch=${SRC_BRANCH_IMX219};destsuffix=src_imx219;fsl-eula=true;name=imx219;subpath=imx95-camera-sw-pack-imx219/i.MX95-19mmx19mm-EVK \
 "
 SRCREV_FORMAT = "imx219"
-SRCREV_imx219 = "b46692786eda78061e5d28fb4f4703af1ea8af90"
+SRCREV_imx219 = "a1bba481f39c7bc177893ba3262d7d892d2e9a57"
 
 S_IMX219 = "${UNPACKDIR}/src_imx219/neo-ipa-uguzzi"
 

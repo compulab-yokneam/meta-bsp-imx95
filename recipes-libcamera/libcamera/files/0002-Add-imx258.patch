@@ -1,0 +1,199 @@
+From 7c9f70abbc777f5e7ded3d78339d7d0b12cd267e Mon Sep 17 00:00:00 2001
+From: Valentin Raevsky <valentin@compulab.co.il>
+Date: Sat, 19 Dec 2026 11:46:21 +0000
+Subject: [PATCH] Add imx258
+
+Signed-off-by: Valentin Raevsky <valentin@compulab.co.il>
+---
+ .../nxp/cam_helper/camera_helper_imx258.cpp   | 105 ++++++++++++++++++
+ src/ipa/nxp/cam_helper/meson.build            |   1 +
+ src/ipa/nxp/neo/data/imx258.yaml              |  40 +++++++
+ src/ipa/nxp/neo/data/meson.build              |   1 +
+ 4 files changed, 147 insertions(+)
+ create mode 100644 src/ipa/nxp/cam_helper/camera_helper_imx258.cpp
+ create mode 100644 src/ipa/nxp/neo/data/imx258.yaml
+
+diff --git a/src/ipa/nxp/cam_helper/camera_helper_imx258.cpp b/src/ipa/nxp/cam_helper/camera_helper_imx258.cpp
+new file mode 100644
+index 00000000..478d5df6
+--- /dev/null
++++ b/src/ipa/nxp/cam_helper/camera_helper_imx258.cpp
+@@ -0,0 +1,105 @@
++/* SPDX-License-Identifier: LGPL-2.1-or-later */
++/* Copyright (C) 2021, Google Inc.
++ * camera_helper_imx258.c
++ * Helper class that performs sensor-specific parameter computations
++ * for Sony IMX 258 sensor
++ * Copyright 2025-2026 NXP
++ */
++
++ #include <cmath>
++ #include <linux/v4l2-controls.h>
++ #include <libcamera/base/log.h>
++ #include "camera_helper.h"
++ 
++ namespace libcamera {
++ 
++ LOG_DECLARE_CATEGORY(NxpCameraHelper)
++ 
++ namespace nxp {
++ 
++ #define SENSOR_FIX_FRACBITS        10
++
++ class CameraHelperimx258 : public CameraHelper
++ {
++ public:
++
++     uint32_t gainCode(double gain) const override;
++     double gain(uint32_t gainCode) const override;
++ };
++
++/*
++ * gain multiplier( 1x-16x )converted to actual 
++ * gain value code (0 - 480) to be applied on sensor driver
++ * via controlListSetAGC() from camera_helper.cpp 
++ */
++uint32_t CameraHelperimx258::gainCode(double gain) const
++ {
++    LOG(NxpCameraHelper, Debug) << "input gain= " << gain; 
++
++    //driver expects value in 10bits , which is then encoded to 0-480
++ 	uint32_t gain_10bit =0;  
++
++    gain_10bit = static_cast<uint32_t>(gain * (1 << SENSOR_FIX_FRACBITS));
++    LOG(NxpCameraHelper, Debug) << "gain_10bit= " << gain_10bit; 
++
++    if (gain_10bit < (1 << SENSOR_FIX_FRACBITS )) {
++        gain_10bit = 1 << SENSOR_FIX_FRACBITS;
++    }
++    gain_10bit = (gain_10bit - (1<< SENSOR_FIX_FRACBITS)) * 512 / gain_10bit;
++    LOG(NxpCameraHelper, Debug) << "output gain_10bit= " << gain_10bit; 
++
++    return gain_10bit;
++ }
++
++ /*
++  * called from sensorControlsToMetaData directly from  
++  * sensor driver via get(V4L2_CID_ANALOGUE_GAIN) (0 -480)
++  * Manully calculated analog gain multiplier for each analog gain value code
++  */
++double CameraHelperimx258::gain(uint32_t gainCode) const 
++ {
++    LOG(NxpCameraHelper, Debug) << "gain() input gainCode= " << gainCode; 
++ 
++   double gain;
++     if (gainCode >= 477) 
++         gain = 15.98;
++     else if (gainCode >= 475) 
++         gain = 15.0;
++     else if (gainCode >= 472) 
++         gain = 14.0;
++     else if (gainCode >= 469)
++         gain = 13.0;
++     else if (gainCode >= 464)
++         gain = 12.0;
++     else if (gainCode >= 460)
++         gain = 11.0;
++     else if (gainCode >= 455)
++         gain = 10.0;
++     else if (gainCode >= 448)
++         gain = 9.0;
++     else if (gainCode >= 438)
++         gain = 8.0;
++     else if (gainCode >= 426)
++         gain = 7.0;
++     else if (gainCode >= 409)
++         gain = 6.0;
++     else if (gainCode >= 384)
++         gain = 5.0;
++     else if (gainCode >= 341)
++         gain = 4.0;
++     else if (gainCode >= 256)
++         gain = 3.0;
++     else if (gainCode >= 150)
++         gain = 2.0;
++     else
++         gain = 1.0;
++     
++    return (gain);
++ }
++
++
++ REGISTER_CAMERA_HELPER("imx258", CameraHelperimx258)
++ 
++ } /* namespace nxp */
++ 
++ } /* namespace libcamera */
+diff --git a/src/ipa/nxp/cam_helper/meson.build b/src/ipa/nxp/cam_helper/meson.build
+index 6c349321..2511609d 100644
+--- a/src/ipa/nxp/cam_helper/meson.build
++++ b/src/ipa/nxp/cam_helper/meson.build
+@@ -15,6 +15,7 @@ nxp_ipa_cam_helper_sources = files([
+     'camera_helper_os08a20.cpp',
+     'camera_helper_ox05b1s.cpp',
+     'camera_helper_vivid.cpp',
++    'camera_helper_imx258.cpp',
+     'md_parser_ox.cpp',
+ ])
+ 
+diff --git a/src/ipa/nxp/neo/data/imx258.yaml b/src/ipa/nxp/neo/data/imx258.yaml
+new file mode 100644
+index 00000000..19950577
+--- /dev/null
++++ b/src/ipa/nxp/neo/data/imx258.yaml
+@@ -0,0 +1,40 @@
++# SPDX-License-Identifier: CC0-1.0
++%YAML 1.1
++---
++version: 1
++algorithms:
++  - Awb:
++  - BlackLevelCorrection:
++  - Agc:
++  - Drc:
++      # DRC Global Tonemap[1-416] u16 (8.8 format)
++      # This global LUT values are universal values which can apply to
++      # all sensors no matter their dynamic range.
++      gbl-lut: [
++                 4051, 4051, 3444, 3132, 2927, 2778, 2662, 2567, 2488, 2421, 2362, 2309, 2263, 2221, 2182, 2147,
++                 2115, 2085, 2058, 2032, 2007, 1985, 1963, 1943, 1923, 1905, 1888, 1871, 1855, 1840, 1825, 1811,
++                 1798, 1785, 1773, 1761, 1749, 1738, 1727, 1716, 1706, 1696, 1687, 1678, 1669, 1660, 1651, 1643,
++                 1635, 1627, 1619, 1612, 1604, 1597, 1590, 1584, 1577, 1570, 1564, 1558, 1552, 1546, 1540, 1534,
++                 1528, 1517, 1507, 1496, 1487, 1477, 1468, 1459, 1450, 1442, 1434, 1426, 1418, 1411, 1404, 1397,
++                 1390, 1383, 1376, 1370, 1364, 1358, 1352, 1346, 1340, 1335, 1329, 1324, 1319, 1314, 1309, 1304,
++                 1299, 1290, 1281, 1272, 1264, 1256, 1248, 1240, 1233, 1226, 1219, 1212, 1206, 1199, 1193, 1187,
++                 1181, 1176, 1170, 1165, 1159, 1154, 1149, 1144, 1139, 1135, 1130, 1125, 1121, 1117, 1112, 1108,
++                 1104, 1096, 1089, 1081, 1074, 1067, 1061, 1054, 1048, 1042, 1036, 1030, 1025, 1019, 1014, 1009,
++                 1004, 999, 994, 990, 985, 981, 977, 972, 968, 964, 960, 957, 953, 949, 946, 942,
++                 939, 932, 925, 919, 913, 907, 901, 896, 891, 886, 881, 876, 871, 866, 862, 858,
++                 853, 849, 845, 841, 838, 834, 830, 827, 823, 820, 816, 813, 810, 807, 804, 801,
++                 798, 792, 786, 781, 776, 771, 766, 762, 757, 753, 748, 744, 740, 736, 733, 729,
++                 725, 722, 718, 715, 712, 709, 706, 703, 700, 697, 694, 691, 688, 686, 683, 681,
++                 678, 673, 668, 664, 660, 655, 651, 647, 643, 640, 636, 633, 629, 626, 623, 620,
++                 617, 614, 611, 608, 605, 602, 600, 597, 595, 592, 590, 587, 585, 583, 581, 578,
++                 576, 572, 568, 564, 561, 557, 554, 550, 547, 544, 541, 538, 535, 532, 529, 527,
++                 524, 521, 519, 517, 514, 512, 510, 508, 505, 503, 501, 499, 497, 495, 493, 492,
++                 490, 486, 483, 480, 476, 473, 470, 468, 465, 462, 460, 457, 455, 452, 450, 448,
++                 445, 443, 441, 439, 437, 435, 433, 431, 430, 428, 426, 424, 423, 421, 419, 418,
++                 416, 413, 410, 408, 405, 402, 400, 397, 395, 393, 391, 388, 386, 384, 382, 380,
++                 378, 377, 375, 373, 371, 370, 368, 367, 365, 364, 362, 361, 359, 358, 356, 355,
++                 354, 351, 349, 346, 344, 342, 340, 338, 336, 334, 332, 330, 328, 327, 325, 323,
++                 322, 320, 319, 317, 316, 314, 313, 312, 310, 309, 308, 306, 305, 304, 303, 302,
++                 301, 298, 296, 294, 292, 291, 289, 287, 285, 284, 282, 281, 279, 278, 276, 275,
++                 273, 272, 271, 269, 268, 267, 266, 265, 264, 263, 261, 260, 259, 258, 257, 256,
++	       ]
+diff --git a/src/ipa/nxp/neo/data/meson.build b/src/ipa/nxp/neo/data/meson.build
+index b49525e2..78918d6b 100644
+--- a/src/ipa/nxp/neo/data/meson.build
++++ b/src/ipa/nxp/neo/data/meson.build
+@@ -9,6 +9,7 @@ conf_files = files([
+     'mx95mbcam.yaml',
+     'os08a20.yaml',
+     'ox05b1s.yaml',
++    'imx258.yaml',
+     'uncalibrated.yaml',
+     'vivid.yaml',
+ ])
+-- 
+2.43.0
+
